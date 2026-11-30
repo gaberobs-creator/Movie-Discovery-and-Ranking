@@ -204,7 +204,7 @@ Results match: yes
 
 ### Results
 
-Machine: Windows, [CPU/RAM]. Compiler: MSVC (`cl.exe`) through VS Code's default build task, which uses `/Zi /EHsc` and no `/O2` optimization flag (an unoptimized build). Average of 5 trials, 1,000 lookups. Two separate runs of the benchmark:
+Machine: Windows. Compiler: MSVC (`cl.exe`) through VS Code's default build task, which uses `/Zi /EHsc` and no `/O2` optimization flag (an unoptimized build). Average of 5 trials, 1,000 lookups. Two separate runs of the benchmark:
 
 | Run | Ratings (n) | Hash build (ms) | Hash per lookup (us) | Scan per lookup (us) | Scan / hash |
 |---|---|---|---|---|---|
