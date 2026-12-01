@@ -244,7 +244,7 @@ data/               ml-latest-small dataset (with its original README.txt)
 Generative AI (Claude) was used in these ways:
 - Brainstorming, and explanations of the data structures, complexity, and benchmarking ideas.
 - Setting up the starter code: the CSV parser and file loading, the menu structure, and an outline of the program with a stub and a comment describing what each function should do.
-- Writing the benchmark function (the timing loop and output) and drafting this README.
+- Writing the benchmark function (the timing loop and output).
 - Help understanding and fixing small mistakes in code we wrote.
 
 The six core functions (`hashLookup`, `hashAddRating`, `hashDeleteMovie`, `scanLookup`, `scanAddRating`, `scanDeleteMovie`) were implemented by us from that outline, similar to the outline-style homework in this course.
