@@ -1,0 +1,17 @@
+find 1
+find 999999
+genre Film-Noir
+genre film-noir
+top 10
+top 5 Comedy
+top 3 Film-Noir
+rate 1 5
+find 1
+rate 1 9
+rate 999999 4
+top 0
+top -1
+top 5 Nothing
+find abc
+hello
+quit

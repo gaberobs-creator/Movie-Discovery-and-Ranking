@@ -1,0 +1,46 @@
+Loaded 9742 movies, 100836 ratings (0 skipped)
+Commands: find ID | genre NAME | rate ID VALUE | top K [GENRE] | quit
+
+> find 1
+1 | Toy Story (1995) | ratings=215 mean=3.921
+
+> find 999999
+not found
+
+> genre Film-Noir
+87 movies; first 5:
+164 | Devil in a Blue Dress (1995) | ratings=14 mean=3.321
+320 | Suture (1993) | ratings=1 mean=3.000
+347 | Bitter Moon (1992) | ratings=6 mean=3.500
+913 | Maltese Falcon, The (1941) | ratings=44 mean=4.170
+922 | Sunset Blvd. (a.k.a. Sunset Boulevard) (1950) | ratings=27 mean=4.333
+
+> top 10
+1. score=4.361  318 | Shawshank Redemption, The (1994) | ratings=317 mean=4.429
+2. score=4.198  858 | Godfather, The (1972) | ratings=192 mean=4.289
+3. score=4.194  2959 | Fight Club (1999) | ratings=218 mean=4.273
+4. score=4.165  260 | Star Wars: Episode IV - A New Hope (1977) | ratings=251 mean=4.231
+5. score=4.157  50 | Usual Suspects, The (1995) | ratings=204 mean=4.238
+6. score=4.151  527 | Schindler's List (1993) | ratings=220 mean=4.225
+7. score=4.145  296 | Pulp Fiction (1994) | ratings=307 mean=4.197
+8. score=4.140  1196 | Star Wars: Episode V - The Empire Strikes Back (1980) | ratings=211 mean=4.216
+9. score=4.137  1221 | Godfather: Part II, The (1974) | ratings=129 mean=4.260
+10. score=4.135  2571 | Matrix, The (1999) | ratings=278 mean=4.192
+
+> top 5 Comedy
+1. score=4.145  296 | Pulp Fiction (1994) | ratings=307 mean=4.197
+2. score=4.123  1197 | Princess Bride, The (1987) | ratings=142 mean=4.232
+3. score=4.117  356 | Forrest Gump (1994) | ratings=329 mean=4.164
+4. score=4.111  750 | Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1964) | ratings=97 mean=4.268
+5. score=4.066  4973 | Amelie (Fabuleux destin d'Amélie Poulain, Le) (2001) | ratings=120 mean=4.183
+
+> rate 1 5
+1 | Toy Story (1995) | ratings=216 mean=3.926
+
+> rate 1 9
+rejected: need a known ID and a value from 0.5 to 5
+
+> top 0
+no results
+
+> quit

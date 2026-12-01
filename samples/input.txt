@@ -1,0 +1,9 @@
+find 1
+find 999999
+genre Film-Noir
+top 10
+top 5 Comedy
+rate 1 5
+rate 1 9
+top 0
+quit
