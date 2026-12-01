@@ -1,0 +1,14 @@
+Loaded 9742 movies and 100836 ratings.
+Search: Toy Story (1995) (1) averages 3.921 from 215 ratings.
+Top movies with at least 25 ratings:
+1. Shawshank Redemption, The (1994) | 4.429 | 317 ratings
+2. Sunset Blvd. (a.k.a. Sunset Boulevard) (1950) | 4.333 | 27 ratings
+3. Philadelphia Story, The (1940) | 4.310 | 29 ratings
+4. Lawrence of Arabia (1962) | 4.300 | 45 ratings
+5. In the Name of the Father (1993) | 4.300 | 25 ratings
+6. Hoop Dreams (1994) | 4.293 | 29 ratings
+7. Godfather, The (1972) | 4.289 | 192 ratings
+8. Harold and Maude (1971) | 4.288 | 26 ratings
+9. Logan (2017) | 4.280 | 25 ratings
+10. Fight Club (1999) | 4.273 | 218 ratings
+Insert: adding one synthetic 4.5-star rating changes movie 1 to 3.924 from 216 ratings.
