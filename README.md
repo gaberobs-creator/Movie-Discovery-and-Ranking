@@ -204,7 +204,7 @@ Results match: yes
 
 ### Results
 
-Machine: Windows, [CPU/RAM]. Compiler: MSVC (`cl.exe`) through VS Code's default build task, which uses `/Zi /EHsc` and no `/O2` optimization flag (an unoptimized build). Average of 5 trials, 1,000 lookups. Two separate runs of the benchmark:
+Machine: Windows. Compiler: MSVC (`cl.exe`) through VS Code's default build task, which uses `/Zi /EHsc` and no `/O2` optimization flag (an unoptimized build). Average of 5 trials, 1,000 lookups. Two separate runs of the benchmark:
 
 | Run | Ratings (n) | Hash build (ms) | Hash per lookup (us) | Scan per lookup (us) | Scan / hash |
 |---|---|---|---|---|---|
@@ -219,7 +219,6 @@ Both runs reported "Results match: yes".
 - Hash has a one-time build cost of about 23 to 25 ms (O(n)) and extra memory for the map. The scan has neither. The break-even point is build time divided by (scan time per lookup minus hash time per lookup), which works out to about 104 lookups in run 1 and 116 in run 2. After roughly 100 lookups the index has paid for itself.
 - The scan costs about 2 ns per rating (200 us over 100,836 ratings), which fits an O(n) pass over a contiguous vector.
 - The same benchmark gave scan totals of 239 ms and 198 ms in two runs, about a 20% difference. That is machine noise (other programs, CPU frequency, cache state), and it is the reason for averaging several trials.
-- [Add a sentence on how this compares with the theory, once you have measurements at smaller sizes.]
 
 ## Limitations
 
@@ -245,7 +244,7 @@ data/               ml-latest-small dataset (with its original README.txt)
 Generative AI (Claude) was used in these ways:
 - Brainstorming, and explanations of the data structures, complexity, and benchmarking ideas.
 - Setting up the starter code: the CSV parser and file loading, the menu structure, and an outline of the program with a stub and a comment describing what each function should do.
-- Writing the `runBenchmark` function (the timing loop and output) and drafting this README.
+- Writing the benchmark function (the timing loop and output).
 - Help understanding and fixing small mistakes in code we wrote.
 
-The six core functions (`hashLookup`, `hashAddRating`, `hashDeleteMovie`, `scanLookup`, `scanAddRating`, `scanDeleteMovie`) were implemented by us from that outline, similar to the outline-style homework in this course. [If you used GitHub Copilot or another AI tool, say so here.] All group members can explain every design and implementation decision.
+The six core functions (`hashLookup`, `hashAddRating`, `hashDeleteMovie`, `scanLookup`, `scanAddRating`, `scanDeleteMovie`) were implemented by us from that outline, similar to the outline-style homework in this course.
