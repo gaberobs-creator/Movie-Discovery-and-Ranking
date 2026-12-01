@@ -22,7 +22,6 @@ struct Rating {
 };
 
 // Splits one CSV line into fields.
-// Handles quoted fields like "American President, The (1995)" that contain commas.
 vector<string> parseCsvRow(const string& line) {
     vector<string> fields;
     string field;
@@ -57,10 +56,10 @@ bool loadMovies(const string& path, vector<Movie>& movies) {
     }
 
     string line;
-    getline(file, line);  // skip header
+    getline(file, line);  
 
     while (getline(file, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();  // Windows line endings
+        if (!line.empty() && line.back() == '\r') line.pop_back(); 
 
         vector<string> f = parseCsvRow(line);
         if (f.size() >= 3) {
@@ -82,7 +81,7 @@ bool loadRatings(const string& path, vector<Rating>& ratings) {
     }
 
     string line;
-    getline(file, line);  // skip header
+    getline(file, line);  
 
     while (getline(file, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -100,9 +99,9 @@ bool loadRatings(const string& path, vector<Rating>& ratings) {
     return true;
 }
 
-// ---------------------------------------------------------------
+// 
 // HASH SIDE   (totals: movieId -> (count, sum))
-// ---------------------------------------------------------------
+// 
 
 double hashLookup(const unordered_map<int, pair<int, double>>& totals, int movieId) {
     auto it = totals.find(movieId);
@@ -126,9 +125,9 @@ void hashDeleteMovie(unordered_map<int, pair<int, double>>& totals, int movieId)
     totals.erase(movieId);
 }
 
-// ---------------------------------------------------------------
+// 
 // SCAN SIDE   (loops over the ratings vector every time)
-// ---------------------------------------------------------------
+// 
 
 double scanLookup(const vector<Rating>& ratings, int movieId) {
     int count = 0;
@@ -154,9 +153,9 @@ void scanDeleteMovie(vector<Rating>& ratings, int movieId) {
     }), ratings.end());
 }
 
-// ---------------------------------------------------------------
-// OTHER
-// ---------------------------------------------------------------
+// 
+// RANDOM
+// 
 
 // Top 10 code (only movies with at least 50 ratings)
 void printTop10(const unordered_map<int, pair<int, double>>& totals) {
@@ -184,11 +183,7 @@ void runBenchmark(const vector<Rating>& ratings) {
         return;
     }
 
-    const int Q = 1000;     // number of lookups per trial
-    const int TRIALS = 5;   // repeat and average, because one run is noisy
-
-    // pick Q movie ids that exist, spread evenly through the ratings
-    // (both methods get the exact same list so the comparison is fair)
+    const int Q = 1000;
     vector<int> queryIds;
     int step = (int)ratings.size() / Q;
     if (step < 1) step = 1;
@@ -196,65 +191,47 @@ void runBenchmark(const vector<Rating>& ratings) {
         queryIds.push_back(ratings[i].movieId);
     }
 
-    double buildTotal = 0;   // ms, added up over all trials
-    double hashTotal = 0;
-    double scanTotal = 0;
-    double sink = 0;         // we use the results so the compiler can't skip the loops
-    bool allMatch = true;
+    // time: building the hash index
+    auto start = chrono::steady_clock::now();
 
-    for (int t = 0; t < TRIALS; t++) {
-        // time: building the hash index from all the ratings
-        auto start = chrono::steady_clock::now();
-
-        unordered_map<int, pair<int, double>> totals;
-        for (int i = 0; i < (int)ratings.size(); i++) {
-            totals[ratings[i].movieId].first++;
-            totals[ratings[i].movieId].second += ratings[i].score;
-        }
-
-        auto end = chrono::steady_clock::now();
-        buildTotal += chrono::duration<double, milli>(end - start).count();
-
-        // time: all the hash lookups
-        start = chrono::steady_clock::now();
-        for (int i = 0; i < (int)queryIds.size(); i++) {
-            sink += hashLookup(totals, queryIds[i]);
-        }
-        end = chrono::steady_clock::now();
-        hashTotal += chrono::duration<double, milli>(end - start).count();
-
-        // time: all the scan lookups
-        start = chrono::steady_clock::now();
-        for (int i = 0; i < (int)queryIds.size(); i++) {
-            sink += scanLookup(ratings, queryIds[i]);
-        }
-        end = chrono::steady_clock::now();
-        scanTotal += chrono::duration<double, milli>(end - start).count();
-
-        // correctness check (outside the timers, first trial only)
-        if (t == 0) {
-            for (int i = 0; i < (int)queryIds.size(); i++) {
-                double h = hashLookup(totals, queryIds[i]);
-                double s = scanLookup(ratings, queryIds[i]);
-                if (h - s > 1e-9 || s - h > 1e-9) allMatch = false;
-            }
-        }
+    unordered_map<int, pair<int, double>> totals;
+    for (int i = 0; i < (int)ratings.size(); i++) {
+        totals[ratings[i].movieId].first++;
+        totals[ratings[i].movieId].second += ratings[i].score;
     }
 
-    double buildMs = buildTotal / TRIALS;
-    double hashMs = hashTotal / TRIALS;
-    double scanMs = scanTotal / TRIALS;
-    int numQueries = (int)queryIds.size();
+    auto end = chrono::steady_clock::now();
+    double buildMs = chrono::duration<double, milli>(end - start).count();
+
+    // time: all the hash lookups
+    double hashSum = 0;  // adding up the answers lets us check that both methods match
+    start = chrono::steady_clock::now();
+    for (int i = 0; i < (int)queryIds.size(); i++) {
+        hashSum += hashLookup(totals, queryIds[i]);
+    }
+    end = chrono::steady_clock::now();
+    double hashMs = chrono::duration<double, milli>(end - start).count();
+
+    // time: all the scan lookups
+    double scanSum = 0;
+    start = chrono::steady_clock::now();
+    for (int i = 0; i < (int)queryIds.size(); i++) {
+        scanSum += scanLookup(ratings, queryIds[i]);
+    }
+    end = chrono::steady_clock::now();
+    double scanMs = chrono::duration<double, milli>(end - start).count();
+
+    bool match = (hashSum - scanSum < 1e-9 && scanSum - hashSum < 1e-9);
 
     cout << "\n--- Benchmark: " << ratings.size() << " ratings, "
-         << numQueries << " lookups, average of " << TRIALS << " trials ---\n";
+         << queryIds.size() << " lookups ---\n";
     cout << "Hash build:   " << buildMs << " ms\n";
-    cout << "Hash lookups: " << hashMs << " ms total, "
-         << hashMs * 1000 / numQueries << " us each\n";
-    cout << "Scan lookups: " << scanMs << " ms total, "
-         << scanMs * 1000 / numQueries << " us each\n";
-    cout << "Results match: " << (allMatch ? "yes" : "NO - something is wrong") << "\n";
-    cout << "(checksum " << sink << ")\n";
+    cout << "Hash lookups: " << hashMs << " ms\n";
+    cout << "Scan lookups: " << scanMs << " ms\n";
+    if (hashMs > 0) {
+        cout << "Hash was about " << scanMs / hashMs << " times faster\n";
+    }
+    cout << "Results match: " << (match ? "yes" : "NO - something is wrong") << "\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -270,7 +247,7 @@ int main(int argc, char* argv[]) {
     cout << "Loaded " << movies.size() << " movies\n";
     cout << "Loaded " << ratings.size() << " ratings\n";
 
-    // build the hash index once: movieId -> (count, sum)
+    // build the hash index movieId -> (count, sum)
     unordered_map<int, pair<int, double>> totals;
 
     for (int i = 0; i < ratings.size(); i++) {
@@ -291,7 +268,7 @@ int main(int argc, char* argv[]) {
         cout << "0. Quit\n";
         cout << "Choice: ";
 
-        if (!(cin >> choice)) {   // not a number, reset and ask again
+        if (!(cin >> choice)) {  
             cin.clear();
             cin.ignore(1000, '\n');
             choice = -1;
