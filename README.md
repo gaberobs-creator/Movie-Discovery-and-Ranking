@@ -59,9 +59,8 @@ We used std::unordered_map, which hashes each movie id to a bucket and chains to
 |---|---|---|
 | Build | O(n) | none |
 | Lookup | O(1) average | O(n) every time |
-| Add rating | O(1) average | O(1) amortized |
+| Add rating | O(1) average | O(1) |
 | Delete movie | O(1) average | O(n) |
-| Extra memory | O(m) | none |
 
 ## Benchmark
 
