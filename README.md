@@ -1,90 +1,53 @@
 # Movie Discovery and Ranking
 
-CIS 350 prototype comparing a linear scan of per-movie rating summaries with a
-hash index over the same summaries. A viewer can look up a movie's average or
-discover highly rated movies with at least 25 ratings. The demo also inserts a
-rating and shows how the average changes.
+This C++17 project uses MovieLens ratings to find a movie's average score.
+The demo looks up a movie, prints the top 10, and adds a test rating in memory.
+To make the top 10, a movie needs at least 25 ratings.
 
-## Build and run
+## Run the program
 
-Unzip [MovieLens Latest Small](https://files.grouplens.org/datasets/movielens/ml-latest-small.zip)
-and pass the extracted directory containing `movies.csv` and `ratings.csv`.
-Compile with a C++17 compiler. From the repository root on Linux or macOS:
+Download and unzip [MovieLens Latest Small](https://files.grouplens.org/datasets/movielens/ml-latest-small.zip).
+Use the folder containing `movies.csv` and `ratings.csv` in the commands below.
 
 ```sh
-g++ -std=c++17 -O2 -Wall -Wextra -pedantic src/main.cpp -o movie_discovery
-./movie_discovery /path/to/ml-latest-small demo
-./movie_discovery /path/to/ml-latest-small bench > results/benchmark.csv
+g++ -std=c++17 -O2 src/main.cpp -o movie_discovery
+./movie_discovery "/path/to/ml-latest-small" demo
+./movie_discovery "/path/to/ml-latest-small" bench
 ```
 
-On Windows with MinGW, use `movie_discovery.exe` as the output file and run
-`.\movie_discovery.exe` in PowerShell. Put paths containing spaces in quotes.
-See [sample output](results/demo.txt) and [all benchmark trials](results/benchmark.csv).
+On Windows with MinGW, compile to `movie_discovery.exe` and run
+`.\movie_discovery.exe` in PowerShell. See the [sample demo](results/demo.txt).
 
-## Dataset and preprocessing
+## How it works
 
-The September 2018 MovieLens Latest Small release includes 100,836 real ratings
-from 610 users and 9,742 movie records. The demo uses the full release.
-`movies.csv` provides movie ID, title and genres. `ratings.csv` provides user ID,
-movie ID, rating and timestamp. The program uses movie IDs, titles and ratings.
-It reads quoted titles, checks each rating's movie ID against the catalog, and
-converts each 0.5–5 star score into an integer number of half-stars. It sums
-these integers and records counts. Movies without ratings are excluded from
-ranking. Tags and external links are unused. The only synthetic rating is the
-demo's 4.5-star insert, which is in memory and never enters the benchmark.
+Both versions keep a list with one summary per rated movie. Each summary stores
+the movie ID, the total score, and the number of ratings.
 
-[GroupLens dataset page](https://grouplens.org/datasets/movielens/latest/) ·
-[Original usage terms](https://files.grouplens.org/datasets/movielens/ml-latest-small-README.html)
+- **Linear scan** checks summaries one at a time until the ID matches.
+- **Hash index** uses an `unordered_map` to find the movie's spot in the list.
 
-Credit GroupLens when using the data. Redistribution must preserve the same
-license conditions. Commercial or revenue-bearing use requires permission.
-Dataset citation: F. Maxwell Harper and Joseph A. Konstan (2015),
-*The MovieLens Datasets: History and Context*, ACM TiiS.
-[DOI](https://doi.org/10.1145/2827872)
+For `M` rated movies, a scan takes constant time if the first entry matches and
+Θ(M) in the worst case. Hash lookup takes expected Θ(1) with well-distributed
+keys and a bounded load factor. It can take O(M) with heavy collisions and uses
+Θ(M) extra storage. Ranking checks all the summaries and partially sorts the
+eligible movies. If averages tie, more ratings rank first, then the lower ID.
 
-## Design and complexity
+## Data
 
-Both implementations store one contiguous vector of summaries per catalog. The
-linear baseline searches that vector sequentially. The indexed catalog maps each
-movie ID to its vector position using `std::unordered_map`. Positions stay
-valid when the vector grows. The two approaches therefore do the same aggregation
-work once they locate a movie.
+MovieLens Latest Small has 100,836 real ratings from 610 users and 9,742 movie
+records. `movies.csv` supplies the IDs and titles. `ratings.csv` supplies the
+movie ID and score for each rating. The program stores scores in half-stars, so
+4.5 stars becomes 9. The demo's added 4.5-star rating is synthetic.
 
-Let `R` be the number of rating records, `M` the number of distinct rated movies,
-`Q` the number of eligible movies, and `K` the number returned. The hash estimates
-assume a well-distributed hash and a bounded load factor.
+Credit GroupLens when using the data. Redistribution must keep the same terms.
+Commercial use requires permission. [Dataset and terms](https://files.grouplens.org/datasets/movielens/ml-latest-small-README.html).
+Dataset citation: [Harper and Konstan (2015), The MovieLens Datasets](https://doi.org/10.1145/2827872).
 
-| Operation | Linear scan | Hash index |
-| --- | --- | --- |
-| Search by movie ID | Best Θ(1), typical Θ(M) for uniform hits, worst Θ(M) | Expected Θ(1), worst O(M) |
-| Insert a rating | Same search cost, plus amortized Θ(1) vector append for a new ID. A vector reallocation can cost Θ(M). | Expected amortized Θ(1). Collisions or growth can make an individual insert slower. Standard hash rehash has a quadratic worst-case bound. |
-| Build from R ratings | O(RM), with actual work depending on ID order and frequency | Expected Θ(R) amortized |
-| Top K by average | O(M + Q log(K + 1)) | Same ranking algorithm and cost |
+## Benchmark results
 
-Both catalogs use Θ(M) summary storage. The hash index adds Θ(M) entries and
-buckets under ordinary growth. The parser separately stores Θ(R) rating records
-and the shared title dictionary. Search uses constant auxiliary space. Ranking
-collects Θ(Q) eligible summaries and partially sorts them. It compares exact
-ratios for the MovieLens Small size and breaks ties by count, then movie ID.
-The 25-rating minimum is a display rule to reduce the influence of tiny samples.
-
-The index favors repeated searches and inserts. A scan avoids hash allocation
-overhead, and its contiguous memory can make it competitive for small catalogs.
-The index offers no direct benefit to ranking because both approaches must
-consider every summary.
-
-## Benchmark
-
-The program uses nested prefixes of a deterministically shuffled real dataset.
-For each size it runs seven paired trials. Each pair builds both catalogs from
-the same records and then executes 20,000 matching queries with 80% uniformly
-sampled hits and 20% misses using an absent ID. Trial order alternates. Build
-times exclude file parsing, and lookup times exclude query generation. The
-benchmark checks matching checksums and distinct movie counts. The full-data demo
-compares both catalogs movie by movie and checks ranking and insertion agreement.
-The shuffle and query stream are repeatable on the same standard library.
-
-The table reports medians from one Linux run with GCC 14.2.0 and `-O2`.
+These are the original Linux benchmark medians. Each size had seven trials and
+20,000 lookups per trial. Both versions answered the same queries, with 80% hits
+and 20% misses. See the [raw timings](results/benchmark.csv).
 
 | Ratings | Rated movies | Scan build (ms) | Hash build (ms) | Scan search (ns/query) | Hash search (ns/query) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -94,9 +57,5 @@ The table reports medians from one Linux run with GCC 14.2.0 and `-O2`.
 | 50,000 | 7,406 | 19.782 | 0.840 | 967.4 | 7.2 |
 | 100,000 | 9,694 | 44.147 | 1.527 | 1231.5 | 8.9 |
 
-Scan lookup grows with the number of unique movie IDs, while hash lookup stays
-in the same order of magnitude. Hash timings still vary because bucket counts,
-collisions and cache behavior change with catalog size. Build times also reflect
-real variation in movie popularity, so they need not grow at the theoretical
-worst-case rate. This benchmark uses one dataset, one hit/miss mix and a shared
-execution environment. It measures neither memory directly nor ranking time.
+The scan got slower as the list of movies grew. Hash lookups stayed in roughly
+the same range. The benchmark measured build and lookup time on one dataset.
