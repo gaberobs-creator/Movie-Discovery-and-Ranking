@@ -21,36 +21,41 @@ struct Summary {
     std::int64_t count = 0;
     std::int64_t total = 0;
 
-    double average() const { return count ? total / (2.0 * count) : 0.0; }
+    double average() const {
+        if (count == 0) return 0.0;
+        return total / (2.0 * count);
+    }
 };
 
 class Catalog {
 public:
-    explicit Catalog(bool useIndex) : indexed(useIndex) {}
+    explicit Catalog(bool useIndex) : useHash(useIndex) {}
 
     void add(Rating rating) {
-        const auto position = find(rating.movie);
-        if (position == rows.size()) {
-            if (indexed) positions.emplace(rating.movie, position);
-            rows.push_back({rating.movie});
+        const auto index = findSummaryIndex(rating.movie);
+        if (index == summaries.size()) {
+            if (useHash) moviePositions.emplace(rating.movie, index);
+            summaries.push_back({rating.movie});
         }
-        ++rows[position].count;
-        rows[position].total += rating.halfStars;
+        ++summaries[index].count;
+        summaries[index].total += rating.halfStars;
     }
 
     Summary search(int movie) const {
-        const auto position = find(movie);
-        return position == rows.size() ? Summary{movie} : rows[position];
+        const auto index = findSummaryIndex(movie);
+        if (index == summaries.size()) return Summary{movie};
+        return summaries[index];
     }
 
     std::vector<Summary> top(std::size_t limit, int minimumRatings) const {
         std::vector<Summary> eligible;
-        for (const auto& row : rows) {
+        for (const auto& row : summaries) {
             if (row.count >= minimumRatings) eligible.push_back(row);
         }
         limit = std::min(limit, eligible.size());
         std::partial_sort(eligible.begin(), eligible.begin() + limit, eligible.end(),
                           [](const Summary& a, const Summary& b) {
+            // Compare the averages without rounding.
             const auto left = a.total * b.count;
             const auto right = b.total * a.count;
             if (left != right) return left > right;
@@ -61,22 +66,25 @@ public:
         return eligible;
     }
 
-    std::size_t size() const { return rows.size(); }
+    std::size_t size() const { return summaries.size(); }
 
 private:
-    std::size_t find(int movie) const {
-        if (indexed) {
-            const auto it = positions.find(movie);
-            return it == positions.end() ? rows.size() : it->second;
+    std::size_t findSummaryIndex(int movieId) const {
+        if (useHash) {
+            const auto it = moviePositions.find(movieId);
+            return it == moviePositions.end() ? summaries.size() : it->second;
         }
-        const auto it = std::find_if(rows.begin(), rows.end(),
-                                     [movie](const Summary& row) { return row.movie == movie; });
-        return static_cast<std::size_t>(it - rows.begin());
+        // Look through the movie summaries one at a time.
+        for (std::size_t index = 0; index < summaries.size(); ++index) {
+            if (summaries[index].movie == movieId) return index;
+        }
+        return summaries.size();
     }
 
-    bool indexed;
-    std::vector<Summary> rows;
-    std::unordered_map<int, std::size_t> positions;
+    bool useHash;
+    std::vector<Summary> summaries;
+    // Maps a movie ID to its spot in the vector.
+    std::unordered_map<int, std::size_t> moviePositions;
 };
 
 std::ifstream openCsv(const std::string& path, const std::string& header) {
@@ -149,10 +157,10 @@ struct Measurement {
     std::int64_t checksum;
 };
 
-Measurement measure(bool indexed, const std::vector<Rating>& ratings,
+Measurement measure(bool useHash, const std::vector<Rating>& ratings,
                     std::size_t count, const std::vector<int>& queries) {
     const auto start = Clock::now();
-    Catalog catalog(indexed);
+    Catalog catalog(useHash);
     for (std::size_t i = 0; i < count; ++i) catalog.add(ratings[i]);
     const auto built = Clock::now();
     std::int64_t checksum = 0;
@@ -181,15 +189,18 @@ void benchmark(std::vector<Rating>& ratings) {
         for (int i = 0; i < 20000; ++i) queries.push_back(i % 5 == 0 ? -1 : ids[pick(random)]);
         for (int trial = 1; trial <= 7; ++trial) {
             const bool hashFirst = trial % 2 == 0;
+            // Switch which approach runs first on each trial.
             const auto first = measure(hashFirst, ratings, count, queries);
             const auto second = measure(!hashFirst, ratings, count, queries);
-            if (first.checksum != second.checksum || first.movies != second.movies) {
+            const auto& scan = hashFirst ? second : first;
+            const auto& hash = hashFirst ? first : second;
+            if (scan.checksum != hash.checksum || scan.movies != hash.movies) {
                 throw std::runtime_error("Benchmark approaches disagree");
             }
-            for (bool indexed : {false, true}) {
-                const auto& result = indexed == hashFirst ? first : second;
+            for (bool useHash : {false, true}) {
+                const auto& result = useHash ? hash : scan;
                 std::cout << count << ',' << result.movies << ',' << trial << ','
-                          << (indexed ? "hash" : "scan") << ',' << result.buildMs << ','
+                          << (useHash ? "hash" : "scan") << ',' << result.buildMs << ','
                           << result.lookupNs << ',' << result.checksum << '\n';
             }
         }
